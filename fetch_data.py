@@ -27,10 +27,16 @@ def ssh_connection(host, usern, passw, port=22):
         return f'Error {e}'
 
     
-def fetch_data(connection, command):
+def fetch_data(connection, command, python_command=True):
     '''fetches data from the connected device'''
 
-    _, stdout, stderr = connection.exec_command(command)
+    if python_command:
+        stdin, stdout, stderr = connection.exec_command('python3 -')
+        stdin.write(command)
+
+        stdin.close()    #channel.shutdown_write()
+    else:
+        _, stdout, stderr = connection.exec_command(command)
 
     output = stdout.read().decode()
     error = stderr.read().decode()

@@ -63,11 +63,25 @@ load_dotenv()
 import paramiko
 
 print('--SYNOLOGY--')
-command = "python3 -c 'import psutil" \
-     " \ntemps = psutil.sensors_temperatures()" \
-     " \ncpu_usage = psutil.cpu_percent(interval=1)" \
-     " \nprint(temps,\n cpu_usage)'"
+# command = "python3 -c 'import psutil" \
+#      " \ntemps = psutil.sensors_temperatures()" \
+#      " \ncpu_usage = psutil.cpu_percent(interval=1)" \
+#      " \nprint(temps,\n cpu_usage)'"
 
+command = '''
+import psutil
+
+temps = psutil.sensors_temperatures()
+cpu_usage = psutil.cpu_percent(interval=1)
+disk1 = psutil.disk_usage(path='/volume1/')
+disk2 = psutil.disk_usage(path='/volumeUSB1/usbshare/')
+fans = psutil.sensors_fans()
+
+print('cpu :', cpu_usage, '%')
+print('disk1 :', disk1.percent, '%')
+print('disk2 :', disk2.percent, '%')
+print('fans :', fans, 'rpm')
+'''
 
 ssh = paramiko.SSHClient()
 ssh.load_system_host_keys()
@@ -80,8 +94,9 @@ try:
     )
     print("SSH session login successful")
 
-    stdin, stdout, stderr = ssh.exec_command(command)
-
+    stdin, stdout, stderr = ssh.exec_command('python3 -')
+    stdin.write(command)
+    stdin.channel.shutdown_write()
     # Ανάγνωση αποτελεσμάτων
     output = stdout.read().decode()
     error = stderr.read().decode()
