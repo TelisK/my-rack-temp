@@ -67,32 +67,32 @@ command = "python3 -c 'import psutil" \
      " \nprint(temps)'"
 
 
-# ssh = paramiko.SSHClient()
-# ssh.load_system_host_keys()
-# try:
-#     ssh.connect(
-#         hostname=os.getenv('host'),
-#         username=os.getenv('username'),
-#         password=os.getenv('password'),
-#         port=os.getenv('port')
-#     )
-#     print("SSH session login successful")
+ssh = paramiko.SSHClient()
+ssh.load_system_host_keys()
+try:
+    ssh.connect(
+        hostname=os.getenv('host'),
+        username=os.getenv('username'),
+        password=os.getenv('password'),
+        port=os.getenv('port')
+    )
+    print("SSH session login successful")
 
-#     stdin, stdout, stderr = ssh.exec_command(command)
+    stdin, stdout, stderr = ssh.exec_command(command)
 
-#     # Ανάγνωση αποτελεσμάτων
-#     output = stdout.read().decode()
-#     error = stderr.read().decode()
+    # Ανάγνωση αποτελεσμάτων
+    output = stdout.read().decode()
+    error = stderr.read().decode()
 
-#     print("EXIT STATUS:", stdout.channel.recv_exit_status())
-#     print("RESULT:", repr(output))
-#     print("ERROR:", repr(error))
+    print("EXIT STATUS:", stdout.channel.recv_exit_status())
+    print("RESULT:", repr(output))
+    print("ERROR:", repr(error))
 
-# except Exception as e:
-#     print("ERROR:", repr(e))
+except Exception as e:
+    print("ERROR:", repr(e))
 
-# finally:
-#     ssh.close()
+finally:
+    ssh.close()
 
 
 
