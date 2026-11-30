@@ -31,31 +31,80 @@ import os
 
 load_dotenv()
 
-s = pxssh.pxssh()
-# login(server, username=None, password='', terminal_type='ansi', original_prompt='[#$]', login_timeout=10, port=None, auto_prompt_reset=True, ssh_key=None, quiet=True, sync_multiplier=1, check_local_ip=True, password_regex='(?i)(?:password:)|(?:passphrase for key)', ssh_tunnels={}, spawn_local_ssh=True, sync_original_prompt=True, ssh_config=None, cmd='ssh')
-if not s.login(
-    server=os.getenv('host'), 
-    username=os.getenv('username'), 
-    password=os.getenv('password'),
-    port=os.getenv('port')
-    ):
-    print('connection failed')
-else:
+# s = pxssh.pxssh()
+# # login(server, username=None, password='', terminal_type='ansi', original_prompt='[#$]', login_timeout=10, port=None, auto_prompt_reset=True, ssh_key=None, quiet=True, sync_multiplier=1, check_local_ip=True, password_regex='(?i)(?:password:)|(?:passphrase for key)', ssh_tunnels={}, spawn_local_ssh=True, sync_original_prompt=True, ssh_config=None, cmd='ssh')
+# if not s.login(
+#     server=os.getenv('host'), 
+#     username=os.getenv('username'), 
+#     password=os.getenv('password'),
+#     port=os.getenv('port')
+#     ):
+#     print('connection failed')
+# else:
+#     print("SSH session login successful")
+
+#     # Run
+
+#     s.sendline("python3 -c 'import psutil" \
+#     " \ntemps = psutil.sensors_temperatures()" \
+#     " \nprint(temps)'")
+
+#     # Wait
+
+#     s.prompt()
+
+#     # Result
+
+#     print(s.before.decode())
+
+#     # Disconnect
+#     s.logout()
+
+import paramiko
+
+command = "python3 -c 'import psutil" \
+     " \ntemps = psutil.sensors_temperatures()" \
+     " \nprint(temps)'"
+
+ssh = paramiko.SSHClient()
+ssh.load_system_host_keys()
+try:
+    ssh.connect(
+        hostname=os.getenv('host'),
+        username=os.getenv('username'),
+        password=os.getenv('password'),
+        port=os.getenv('port')
+    )
     print("SSH session login successful")
 
-    # Run
+    stdin, stdout, stderr = ssh.exec_command(command)
 
-    s.sendline("python3 -c 'import psutil" \
-    " \ntemps = psutil.sensors_temperatures()" \
-    " \nprint(temps)'")
+    # Ανάγνωση αποτελεσμάτων
+    output = stdout.read().decode()
+    error = stderr.read().decode()
 
-    # Wait
+    print("EXIT STATUS:", stdout.channel.recv_exit_status())
+    print("RESULT:", repr(output))
+    print("ERROR:", repr(error))
 
-    s.prompt()
+except Exception as e:
+    print("ERROR:", repr(e))
 
-    # Result
+finally:
+    ssh.close()
 
-    print(s.before.decode())
 
-    # Disconnect
-    s.logout()
+
+# Mikrotik
+
+# mikrotik = pxssh.pxssh()
+
+# if not mikrotik.login(
+#     server=os.getenv('mikrotik_host'),
+#     username=os.getenv('mikrotik_username'),
+#     password=os.getenv('mikrotik_password'),
+#     ):
+#     print('Mikrotik SSH Connection FAILED')
+
+# else:
+#     print('Mikrotik SSH Connection Successful!')
