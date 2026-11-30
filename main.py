@@ -66,32 +66,33 @@ command = "python3 -c 'import psutil" \
      " \ntemps = psutil.sensors_temperatures()" \
      " \nprint(temps)'"
 
-ssh = paramiko.SSHClient()
-ssh.load_system_host_keys()
-try:
-    ssh.connect(
-        hostname=os.getenv('host'),
-        username=os.getenv('username'),
-        password=os.getenv('password'),
-        port=os.getenv('port')
-    )
-    print("SSH session login successful")
 
-    stdin, stdout, stderr = ssh.exec_command(command)
+# ssh = paramiko.SSHClient()
+# ssh.load_system_host_keys()
+# try:
+#     ssh.connect(
+#         hostname=os.getenv('host'),
+#         username=os.getenv('username'),
+#         password=os.getenv('password'),
+#         port=os.getenv('port')
+#     )
+#     print("SSH session login successful")
 
-    # Ανάγνωση αποτελεσμάτων
-    output = stdout.read().decode()
-    error = stderr.read().decode()
+#     stdin, stdout, stderr = ssh.exec_command(command)
 
-    print("EXIT STATUS:", stdout.channel.recv_exit_status())
-    print("RESULT:", repr(output))
-    print("ERROR:", repr(error))
+#     # Ανάγνωση αποτελεσμάτων
+#     output = stdout.read().decode()
+#     error = stderr.read().decode()
 
-except Exception as e:
-    print("ERROR:", repr(e))
+#     print("EXIT STATUS:", stdout.channel.recv_exit_status())
+#     print("RESULT:", repr(output))
+#     print("ERROR:", repr(error))
 
-finally:
-    ssh.close()
+# except Exception as e:
+#     print("ERROR:", repr(e))
+
+# finally:
+#     ssh.close()
 
 
 
@@ -108,3 +109,35 @@ finally:
 
 # else:
 #     print('Mikrotik SSH Connection Successful!')
+
+mikrotik = paramiko.SSHClient()
+
+mikrotik_command = "/system health print"
+
+mikrotik.load_system_host_keys()
+print('--MIKROTIK--')
+try:
+    mikrotik.connect(
+        hostname=os.getenv('mikrotik_host'),
+        username=os.getenv('mikrotik_username'),
+        password=os.getenv('mikrotik_password'),
+        look_for_keys=False,
+        allow_agent=False,
+    )
+    print("SSH session login successful")
+
+    stdin, stdout, stderr = mikrotik.exec_command(mikrotik_command)
+
+    # Ανάγνωση αποτελεσμάτων
+    output = stdout.read().decode()
+    error = stderr.read().decode()
+
+    print("EXIT STATUS:", stdout.channel.recv_exit_status())
+    print("RESULT:", repr(output))
+    print("ERROR:", repr(error))
+
+except Exception as e:
+    print("Exception ERROR:", repr(e))
+
+finally:
+    mikrotik.close()
