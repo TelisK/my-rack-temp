@@ -27,7 +27,35 @@ Temp :  {'pch_skylake': [shwtemp(label='', current=36.5, high=None, critical=Non
 
 from pexpect import pxssh
 from dotenv import load_dotenv
+import os
+
+load_dotenv()
 
 s = pxssh.pxssh()
 # login(server, username=None, password='', terminal_type='ansi', original_prompt='[#$]', login_timeout=10, port=None, auto_prompt_reset=True, ssh_key=None, quiet=True, sync_multiplier=1, check_local_ip=True, password_regex='(?i)(?:password:)|(?:passphrase for key)', ssh_tunnels={}, spawn_local_ssh=True, sync_original_prompt=True, ssh_config=None, cmd='ssh')
-s.login()
+if not s.login(
+    server=os.getenv('host'), 
+    username=os.getenv('username'), 
+    password=os.getenv('password'),
+    port=os.getenv('port')
+    ):
+    print('connection failed')
+else:
+    print("SSH session login successful")
+
+    # Run
+
+    s.sendline("python3 -c 'import psutil" \
+    " \ntemps = psutil.sensors_temperatures()" \
+    " \nprint(temps)'")
+
+    # Wait
+
+    s.prompt()
+
+    # Result
+
+    print(s.before.decode())
+
+    # Disconnect
+    s.logout()
