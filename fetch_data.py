@@ -16,7 +16,9 @@ def ssh_connection(host, usern, passw, port=22):
                 hostname=host,
                 username=usern,
                 password=passw,
-                port=port
+                port=port,
+                look_for_keys=False,
+                allow_agent=False # default True. Suggested for connections with username and password only.
             )
 
         return ssh
@@ -33,4 +35,4 @@ def fetch_data(connection, command):
     output = stdout.read().decode()
     error = stderr.read().decode()
 
-    return input, output, error
+    return output, error

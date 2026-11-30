@@ -62,9 +62,11 @@ load_dotenv()
 
 import paramiko
 
+print('--SYNOLOGY--')
 command = "python3 -c 'import psutil" \
      " \ntemps = psutil.sensors_temperatures()" \
-     " \nprint(temps)'"
+     " \ncpu_usage = psutil.cpu_percent(interval=1)" \
+     " \nprint(temps,\n cpu_usage)'"
 
 
 ssh = paramiko.SSHClient()
@@ -85,7 +87,7 @@ try:
     error = stderr.read().decode()
 
     print("EXIT STATUS:", stdout.channel.recv_exit_status())
-    print("RESULT:", repr(output))
+    print("RESULT:", output, type(output))
     print("ERROR:", repr(error))
 
 except Exception as e:
@@ -112,7 +114,8 @@ finally:
 
 mikrotik = paramiko.SSHClient()
 
-mikrotik_command = "/system health print"
+mikrotik_command = "/system health print \n" \
+"/system resource print"
 
 mikrotik.load_system_host_keys()
 print('--MIKROTIK--')
