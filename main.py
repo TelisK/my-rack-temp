@@ -105,11 +105,20 @@ try:
     print("RESULT:", output, type(output))
     print("ERROR:", repr(error))
 
+    if ssh.get_transport() is not None:
+            result = ssh.get_transport().is_active()
+    print('Is the Connection Active? : ', result)
+
 except Exception as e:
     print("ERROR:", repr(e))
 
 finally:
     ssh.close()
+    if ssh.get_transport() is not None:
+        result = ssh.get_transport().is_active()
+    else:
+        result = False
+    print('Is the Connection Active? : ', result)
 
 
 

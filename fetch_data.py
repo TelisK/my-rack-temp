@@ -1,6 +1,6 @@
 import paramiko
 
-def ssh_disconect(connection):
+def ssh_disconnect(connection):
     '''disconnects the ssh connection'''
 
     connection.close()
@@ -24,7 +24,7 @@ def ssh_connection(host, usern, passw, port=22):
         return ssh
         
     except Exception as e:
-        return f'Error {e}'
+        return None
 
     
 def fetch_data(connection, command, python_command=True):
@@ -42,3 +42,14 @@ def fetch_data(connection, command, python_command=True):
     error = stderr.read().decode()
 
     return output, error
+
+
+def check_if_connected(connection):
+    '''Checks if the ssh connection is still open.'''
+    if connection.get_transport() is not None:
+        result = connection.get_transport().is_active()
+        return result # True
+    else:
+        return False
+
+

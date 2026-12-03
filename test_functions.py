@@ -19,6 +19,7 @@ print('disk1 :', disk1.percent, '%')
 print('disk2 :', disk2.percent, '%')
 print('fans :', fans, 'rpm')
 '''
+# θα μπορούσα να φτιάξω dict data = {'cpu':psutil.cpu_percent(interval=1), klp klp}
 
 hostname=os.getenv('host')
 username=os.getenv('username')
