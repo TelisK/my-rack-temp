@@ -1,7 +1,19 @@
 from fastapi import FastAPI
 import fetch_data
+import models
+from database import engine, SessionLocal
 
 app = FastAPI()
+
+models.Base.metadata.create_all(bind=engine)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 @app.get('/')
@@ -9,22 +21,27 @@ async def home():
     return {"message": "Το API τρέχει κανονικά!"}
 
 
-@app.get('/add_device/')
+@app.post('/add_device/')
 async def add_device():
     pass
 
 
-@app.get('/devices/')
-async def devices():
+@app.get('/device/{device_id}')
+async def read_device():
     pass
 
 
-@app.get('/ssh_connection/')
+@app.delete('/delete_device/{device_id}')
+async def delete_device():
+    pass
+
+
+@app.post('/ssh_connection/')
 async def ssh_connection():
     pass
 
 
-@app.get('/ssh_disconnect/')
+@app.post('/ssh_disconnect/')
 async def ssh_disconnect():
     pass
 

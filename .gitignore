@@ -1,3 +1,5 @@
 venv
 .env
 notes.txt
+rack-temp.db
+__pycache__
