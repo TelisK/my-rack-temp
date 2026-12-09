@@ -4,15 +4,28 @@ from sqlalchemy import (
 )
 from sqlalchemy.sql import func
 
+# Encryption
+#https://github.com/alpden550/encrypt-decrypt-fields
+from encrypt_decrypt_fields import EncryptedAlchemyBinaryField
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+secret_key = os.environ['encrypt_decrypt_fields_KEY']
+
+
+# Databases
+
 class Devices(Base):
     __tablename__ = 'devices'
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     name = Column(String, unique=True, nullable=False)
     type = Column(String)
-    host = Column(String, nullable=False)
-    username = Column(String, nullable=False)
-    password = Column(String, nullable=False)
+    host = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=False)
+    username = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=False)
+    password = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=False)
     port = Column(Integer, default=22, nullable=False)
     refresh_time = Column(Integer, nullable=False)
     next_measurement = Column(DateTime(timezone=True), nullable=False)

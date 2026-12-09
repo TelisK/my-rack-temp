@@ -16,6 +16,18 @@ def get_db():
     finally:
         db.close()
 
+# Decryption
+from encrypt_decrypt_fields import Crypto
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+secret_key = os.environ['encrypt_decrypt_fields_KEY']
+
+'''demo = session.query(Demo).first()
+Crypto(secret_key).decrypt_token(demo.password)  
+'''
 
 class DeviceCreate(BaseModel):
     name : str
