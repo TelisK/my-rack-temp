@@ -2,6 +2,7 @@ from fastapi import FastAPI
 import fetch_data
 import models
 from database import engine, SessionLocal
+from pydantic import BaseModel
 
 app = FastAPI()
 
@@ -14,6 +15,16 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+class DeviceCreate(BaseModel):
+    name : str
+    type : str | None = None
+    host : str
+    username : str
+    password : str
+    port : str = 22
+    refresh_time : int
 
 
 @app.get('/')
