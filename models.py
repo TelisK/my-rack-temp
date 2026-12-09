@@ -33,6 +33,8 @@ class Devices(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     UniqueConstraint('host', 'port')
 
+# Συνάρτηση που να δημιουργεί αυτόματα το next measurement, και να γυρίσει σε nullable=False.
+
 class MeasurementTime(Base):
     __tablename__ = 'measure_time'
 

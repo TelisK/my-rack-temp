@@ -2,9 +2,11 @@ from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 import fetch_data
 import models
+from typing import Annotated, Optional
 from database import engine, SessionLocal
 from pydantic import BaseModel
 from models import Devices
+from datetime import datetime
 
 app = FastAPI()
 
@@ -31,40 +33,77 @@ secret_key = os.environ['encrypt_decrypt_fields_KEY']
 Crypto(secret_key).decrypt_token(demo.password)  
 '''
 
+db_dependency = Annotated[Session, Depends(get_db)]
+
 class DeviceCreate(BaseModel):
     name : str
     type : str
     host : str
     username : str
     password : str
-    port : str = 22
+    port : int = 22
     refresh_time : int
 
+class DeviceUpdate(BaseModel):
+    name : Optional[str] = None
+    type : Optional[str] = None
+    host : Optional[str] = None
+    username : Optional[str] = None
+    password : Optional[str] = None
+    port : Optional[int] = None
+    refresh_time : Optional[int] = None
+
+# create of DeviceResponse to hide the password from the response.
+class DeviceResponse(BaseModel):
+    id : int
+    name : str
+    type : str
+    host : str
+    username : str
+    port : int = 22
+    refresh_time : int
+    # next_measurement : datetime
+    active : bool
+    created_at : datetime
 
 @app.get('/')
-async def home(db: Session = Depends(get_db)):
-    data = db.query(Devices).all()
-    if not data:
+async def home(db: db_dependency):
+    device_data = db.query(Devices).all()
+    if not device_data:
         raise HTTPException(status_code=404, detail='No Devices')
-    return data
+    return device_data
 
 
 @app.post('/add_device/')
-async def add_device(device_create: DeviceCreate, db: Session = Depends(get_db)):
+async def add_device(device_create: DeviceCreate, db: db_dependency):
     new_device = Devices(**device_create.model_dump())
 
     db.add(new_device)
     db.commit()
 
-@app.get('/device/{device_id}')
-async def read_device():
-    pass
+@app.put('/device/{device_id}',response_model=DeviceResponse)
+async def update_device(device_id: int, device_update: DeviceUpdate, db: db_dependency):
+    device = db.query(Devices).filter(Devices.id == device_id).first()
+    if device is None:
+        raise HTTPException(status_code=404, detail='Device not found')
 
+    # exclude_unset=True can keep the unchanged cells
+    for key, value in device_update.model_dump(exclude_unset=True).items():
+        setattr(device, key, value)
+
+    db.commit()
+    db.refresh(device)
+
+    return device
 
 @app.delete('/delete_device/{device_id}')
-async def delete_device():
-    pass
+async def delete_device(device_id: int, db: db_dependency):
+    device_model = db.query(Devices).filter(Devices.id == device_id)
+    if device_model is None:
+        raise HTTPException(status_code=404, detail='Device not found')
 
+    device_model.delete()
+    db.commit()
 
 @app.post('/ssh_connection/')
 async def ssh_connection():
