@@ -28,7 +28,7 @@ class Devices(Base):
     password = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=False)
     port = Column(Integer, default=22, nullable=False)
     refresh_time = Column(Integer, nullable=False)
-    next_measurement = Column(DateTime(timezone=True), nullable=False)
+    next_measurement = Column(DateTime(timezone=True), nullable=True)
     active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     UniqueConstraint('host', 'port')
