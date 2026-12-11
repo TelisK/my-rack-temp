@@ -114,10 +114,28 @@ async def measurement(device_id: int, db: db_dependency):
     is_python = True
     if 'mikrotik' in device.name or 'router' in device.type:
         is_python = False
+        mikrotik_data, mikrotik_error = fetch_data(ssh, device.command, python_command=is_python)
 
-    data = fetch_data(ssh, device.command, python_command=is_python)
+        mikrotik_dict = {}
+        if mikrotik_error:
+            mikrotik_dict['error'] = mikrotik_error
+        else:
+            mikrotik_data_split = mikrotik_data.split()
+            for i, data in enumerate(mikrotik_data_split):
+                if data == 'voltage:':
+                    mikrotik_dict[data] = mikrotik_data_split[i+1]
+                elif data == 'temperature:':
+                    mikrotik_dict[data] = mikrotik_data_split[i+1]
+                elif data == 'cpu-load:':
+                    mikrotik_dict[data] = mikrotik_data_split[i+1]
+                    
+        return mikrotik_dict
 
-    return {'message': 'ok'}
+    else:
+
+        data = fetch_data(ssh, device.command, python_command=is_python)
+
+        return data
 
     # πρ΄΄επει να δώ πώς θα περνάω το command. στην database στο Devices.
 
