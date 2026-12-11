@@ -6,7 +6,7 @@ import models
 from typing import Annotated, Optional
 from database import engine, SessionLocal
 from pydantic import BaseModel
-from models import Devices
+from models import Devices, MeasurementTime, MeasurementValues
 from datetime import datetime
 
 app = FastAPI()
@@ -123,21 +123,74 @@ async def measurement(device_id: int, db: db_dependency):
             mikrotik_data_split = mikrotik_data.split()
             for i, data in enumerate(mikrotik_data_split):
                 if data == 'voltage:':
-                    mikrotik_dict[data] = mikrotik_data_split[i+1]
+                    mikrotik_dict[data] = {
+                        'value': mikrotik_data_split[i+1][:-1],
+                        'unit': mikrotik_data_split[i+1][-1]
+                    }
                 elif data == 'temperature:':
-                    mikrotik_dict[data] = mikrotik_data_split[i+1]
+                    mikrotik_dict[data] = {
+                        'value': mikrotik_data_split[i+1][:-1],
+                        'unit': mikrotik_data_split[i+1][-1]
+                    }
                 elif data == 'cpu-load:':
-                    mikrotik_dict[data] = mikrotik_data_split[i+1]
-                    
+                    mikrotik_dict[data] = {
+                        'value': mikrotik_data_split[i+1][:-1],
+                        'unit': mikrotik_data_split[i+1][-1]
+                    }
+
+        measurement_time = MeasurementTime(
+            device_id = device.id,
+            measurement_at = datetime.now()
+        )
+        db.add(measurement_time)
+        db.commit()
+        db.refresh(measurement_time) # gain access to measurement_time.id
+
+        for label, info in mikrotik_dict.items():
+            measurement = MeasurementValues(
+                measurement_time_id = measurement_time.id,
+                label = label,
+                value = info['value'],
+                unit = info['unit']
+            )
+            db.add(measurement)
+
+        db.commit()
+
         return mikrotik_dict
 
     else:
 
-        data = fetch_data(ssh, device.command, python_command=is_python)
+        data, error = fetch_data(ssh, device.command, python_command=is_python)
 
+        measurement_time = MeasurementTime(
+            device_id = device.id,
+            measurement_at = datetime.now()
+        )
+        db.add(measurement_time)
+        db.commit()
+        db.refresh(measurement_time) # gain access to measurement_time.id
+
+        for label, info in data.items():
+            measurement = MeasurementValues(
+                measurement_time_id = measurement_time.id,
+                label = label,
+                value = info['value'],
+                unit = info['unit']
+            )
+            db.add(measurement)
+
+        db.commit()
+
+        print(type(data))   # <class 'str'>  ??? + καταχώρηση error στη βάση
         return data
 
+
+
     # πρ΄΄επει να δώ πώς θα περνάω το command. στην database στο Devices.
+
+
+
 
 # @app.post('/ssh_connection/')
 # async def ssh_connection():

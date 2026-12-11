@@ -32,11 +32,11 @@ fans = psutil.sensors_fans()
 
 cpu_temp = temps['cpu-thermal'][0].current
 result = {
-    'cpu_usage': f'{cpu_usage} %',
-    'disk1_usage': f'{disk1.percent} %',
-    'disk2_usage': f'{disk2.percent} %',
-    'fans': f'{fans} rpm',
-    'cpu_temp': f'{cpu_temp:.2f} °C'
+    'cpu_usage': {'value': cpu_usage, 'unit': '%'},
+    'disk1_usage': {'value': disk1.percent, 'unit': '%'},
+    'disk2_usage': {'value': disk2.percent, 'unit': '%'},
+    'fans': {'value': fans, 'unit': 'rpm'},
+    'cpu_temp': {'value': f'{cpu_temp:.2f}', 'unit': '°C'}
 }
 print(result)
 '''
@@ -79,11 +79,20 @@ else:
     mikrotik_data_split = mikrotik_data.split()
     for i, data in enumerate(mikrotik_data_split):
         if data == 'voltage:':
-            mikrotik_dict[data] = mikrotik_data_split[i+1]
+            mikrotik_dict[data] = {
+                'value': mikrotik_data_split[i+1][:-1],
+                'unit': mikrotik_data_split[i+1][-1]
+            }
         elif data == 'temperature:':
-            mikrotik_dict[data] = mikrotik_data_split[i+1]
+            mikrotik_dict[data] = {
+                'value': mikrotik_data_split[i+1][:-1],
+                'unit': mikrotik_data_split[i+1][-1]
+            }
         elif data == 'cpu-load:':
-            mikrotik_dict[data] = mikrotik_data_split[i+1]
+            mikrotik_dict[data] = {
+                'value': mikrotik_data_split[i+1][:-1],
+                'unit': mikrotik_data_split[i+1][-1]
+            }
 
 
 print('-'*40)
