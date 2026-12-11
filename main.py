@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
-import fetch_data
+from fetch_data import ssh_connection, fetch_data
+from decrypt import decrypt_host, decrypt_user, decrypt_pass
 import models
 from typing import Annotated, Optional
 from database import engine, SessionLocal
@@ -20,16 +21,7 @@ def get_db():
     finally:
         db.close()
 
-# Decryption
-from encrypt_decrypt_fields import Crypto
-import os
-from dotenv import load_dotenv
 
-load_dotenv()
-
-def decrypt(encrypted_data):
-    secret_key = os.environ['encrypt_decrypt_fields_KEY']
-    return Crypto(secret_key).decrypt_token(encrypted_data.password)
 
 
 db_dependency = Annotated[Session, Depends(get_db)]
@@ -112,19 +104,33 @@ async def measurement(device_id: int, db: db_dependency):
     device = db.query(Devices).filter(Devices.id == device_id).first()
     if not device:
         raise HTTPException(status_code=404, detail='Device not found')
+    
+
+    ssh = ssh_connection(decrypt_host(device), decrypt_user(device), decrypt_pass(device), device.port)
+
+    if ssh is None:
+        raise HTTPException(status_code=502, detail='SSH connection failed')
+    
+    is_python = True
+    if 'mikrotik' in device.name or 'router' in device.type:
+        is_python = False
+
+    data = fetch_data(ssh, device.command, python_command=is_python)
+
+    return {'message': 'ok'}
 
     # πρ΄΄επει να δώ πώς θα περνάω το command. στην database στο Devices.
 
-@app.post('/ssh_connection/')
-async def ssh_connection():
-    pass
+# @app.post('/ssh_connection/')
+# async def ssh_connection():
+#     pass
 
 
-@app.post('/ssh_disconnect/')
-async def ssh_disconnect():
-    pass
+# @app.post('/ssh_disconnect/')
+# async def ssh_disconnect():
+#     pass
 
 
-@app.get('/fetch_data/')
-async def fetch_data():
-    pass
+# @app.get('/fetch_data/')
+# async def fetch_data():
+#     pass

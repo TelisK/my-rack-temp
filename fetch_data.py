@@ -53,3 +53,4 @@ def check_if_connected(connection):
         return False
 
 
+# δημιουργία encryption για passwords
