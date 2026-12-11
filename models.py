@@ -1,8 +1,9 @@
 from database import Base
 from sqlalchemy import (
-    Column, Integer, String, Boolean, ForeignKey, DateTime, Float, UniqueConstraint
-)
+    Column, Integer, String, Boolean, ForeignKey, DateTime, Float, UniqueConstraint)
 from sqlalchemy.sql import func
+
+
 
 # Encryption
 #https://github.com/alpden550/encrypt-decrypt-fields
@@ -14,6 +15,23 @@ load_dotenv()
 
 secret_key = os.environ['encrypt_decrypt_fields_KEY']
 
+
+
+# Default command for temperature measurement
+default_command = '''
+import psutil
+
+temps = psutil.sensors_temperatures()
+cpu_usage = psutil.cpu_percent(interval=1)
+disk1 = psutil.disk_usage(path='/volume1/')
+disk2 = psutil.disk_usage(path='/volumeUSB1/usbshare/')
+fans = psutil.sensors_fans()
+
+print('cpu :', cpu_usage, '%')
+print('disk1 :', disk1.percent, '%')
+print('disk2 :', disk2.percent, '%')
+print('fans :', fans, 'rpm')
+'''
 
 # Databases
 
@@ -28,12 +46,14 @@ class Devices(Base):
     password = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=False)
     port = Column(Integer, default=22, nullable=False)
     refresh_time = Column(Integer, nullable=False)
+    command = Column(String, default=default_command, nullable=False)
     next_measurement = Column(DateTime(timezone=True), nullable=True)
     active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     UniqueConstraint('host', 'port')
 
 # Συνάρτηση που να δημιουργεί αυτόματα το next measurement, και να γυρίσει σε nullable=False.
+# UPDATE: ΙΣΩΣ ΝΑ ΜΗΝ ΧΡΕΙΑΣΤΕΙ ΤΟ next measurement. ΕΑΝ ΧΡΕΙΑΖΕΤΑΙ ΙΣΩΣ ΠΡΕΠΕΙ ΝΑ ΠΑΕΙ ΣΤΟ MODEL MeasurementTime.
 
 class MeasurementTime(Base):
     __tablename__ = 'measure_time'

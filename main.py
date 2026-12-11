@@ -27,11 +27,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-secret_key = os.environ['encrypt_decrypt_fields_KEY']
+def decrypt(encrypted_data):
+    secret_key = os.environ['encrypt_decrypt_fields_KEY']
+    return Crypto(secret_key).decrypt_token(encrypted_data.password)
 
-'''demo = session.query(Demo).first()
-Crypto(secret_key).decrypt_token(demo.password)  
-'''
 
 db_dependency = Annotated[Session, Depends(get_db)]
 
@@ -43,6 +42,7 @@ class DeviceCreate(BaseModel):
     password : str
     port : int = 22
     refresh_time : int
+    command : str
 
 class DeviceUpdate(BaseModel):
     name : Optional[str] = None
@@ -52,6 +52,7 @@ class DeviceUpdate(BaseModel):
     password : Optional[str] = None
     port : Optional[int] = None
     refresh_time : Optional[int] = None
+    command : Optional[str] = None
 
 # create of DeviceResponse to hide the password from the response.
 class DeviceResponse(BaseModel):
@@ -62,6 +63,7 @@ class DeviceResponse(BaseModel):
     username : str
     port : int = 22
     refresh_time : int
+    command : str
     # next_measurement : datetime
     active : bool
     created_at : datetime
@@ -84,7 +86,7 @@ async def add_device(device_create: DeviceCreate, db: db_dependency):
 @app.put('/device/{device_id}',response_model=DeviceResponse)
 async def update_device(device_id: int, device_update: DeviceUpdate, db: db_dependency):
     device = db.query(Devices).filter(Devices.id == device_id).first()
-    if device is None:
+    if not device:
         raise HTTPException(status_code=404, detail='Device not found')
 
     # exclude_unset=True can keep the unchanged cells
@@ -99,11 +101,19 @@ async def update_device(device_id: int, device_update: DeviceUpdate, db: db_depe
 @app.delete('/delete_device/{device_id}')
 async def delete_device(device_id: int, db: db_dependency):
     device_model = db.query(Devices).filter(Devices.id == device_id)
-    if device_model is None:
+    if not device_model:
         raise HTTPException(status_code=404, detail='Device not found')
 
     device_model.delete()
     db.commit()
+
+@app.post('/measurement/{device_id}')
+async def measurement(device_id: int, db: db_dependency):
+    device = db.query(Devices).filter(Devices.id == device_id).first()
+    if not device:
+        raise HTTPException(status_code=404, detail='Device not found')
+
+    # πρ΄΄επει να δώ πώς θα περνάω το command. στην database στο Devices.
 
 @app.post('/ssh_connection/')
 async def ssh_connection():
