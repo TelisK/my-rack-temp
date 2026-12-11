@@ -10,11 +10,12 @@ print('cpu :', cpu_usage, '%')
 print('disks :', disks.percent, '%') # το disks τυπ΄ώνει disks : sdiskusage(total=249792131072, used=195910836224, free=41117978624, percent=82.7)
 print('fans :', fans, 'rpm')
 
-for i, v in temps.items():
-    print(i, '==')
-    for j in v:
-        print(j.label, ':', j.current)
-
+# for i, v in temps.items():
+#     print(i, '==')
+#     for j in v:
+#         print(j.label, ':', j.current)
+print(type(temps))
+print(temps)
 
 
 '''
@@ -81,6 +82,7 @@ print('cpu :', cpu_usage, '%')
 print('disk1 :', disk1.percent, '%')
 print('disk2 :', disk2.percent, '%')
 print('fans :', fans, 'rpm')
+print('temps :', temps)
 '''
 
 ssh = paramiko.SSHClient()
