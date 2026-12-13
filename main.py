@@ -21,10 +21,13 @@ def get_db():
     finally:
         db.close()
 
-
-
-
 db_dependency = Annotated[Session, Depends(get_db)]
+
+
+def str_to_dict(string: str) -> dict:
+    import ast
+    return ast.literal_eval(string)
+
 
 class DeviceCreate(BaseModel):
     name : str
@@ -109,6 +112,14 @@ async def measurement(device_id: int, db: db_dependency):
     ssh = ssh_connection(decrypt_host(device), decrypt_user(device), decrypt_pass(device), device.port)
 
     if ssh is None:
+        measurement_time = MeasurementTime(
+            device_id = device.id,
+            measurement_at = datetime.now(),
+            connection_error = 'SSH connection failed'
+        )
+        db.add(measurement_time)
+        db.commit()
+
         raise HTTPException(status_code=502, detail='SSH connection failed')
     
     is_python = True
@@ -163,27 +174,46 @@ async def measurement(device_id: int, db: db_dependency):
 
         data, error = fetch_data(ssh, device.command, python_command=is_python)
 
-        measurement_time = MeasurementTime(
-            device_id = device.id,
-            measurement_at = datetime.now()
-        )
-        db.add(measurement_time)
-        db.commit()
-        db.refresh(measurement_time) # gain access to measurement_time.id
-
-        for label, info in data.items():
-            measurement = MeasurementValues(
-                measurement_time_id = measurement_time.id,
-                label = label,
-                value = info['value'],
-                unit = info['unit']
+        if error:
+            measurement_time = MeasurementTime(
+                device_id = device.id,
+                measurement_at = datetime.now()
             )
-            db.add(measurement)
+            db.add(measurement_time)
+            db.commit()
+            db.refresh(measurement_time)
 
-        db.commit()
+            measurement = MeasurementValues(
+                                measurement_time_id = measurement_time.id,
+                                measurement_error = 'Measurement Error'
+            )
 
-        print(type(data))   # <class 'str'>  ??? + καταχώρηση error στη βάση
-        return data
+            raise HTTPException(status_code=502, detail='Measurement Error')
+
+        else:
+
+            # measurement_time = MeasurementTime(
+            #     device_id = device.id,
+            #     measurement_at = datetime.now()
+            # )
+            # db.add(measurement_time)
+            # db.commit()
+            # db.refresh(measurement_time) # gain access to measurement_time.id
+
+            # for label, info in data.items():
+            #     measurement = MeasurementValues(
+            #         measurement_time_id = measurement_time.id,
+            #         label = label,
+            #         value = info['value'],
+            #         unit = info['unit']
+            #     )
+            #     db.add(measurement)
+
+            # db.commit()
+
+            print(data)
+            print(type(data))   # <class 'str'>  ??? + καταχώρηση error στη βάση
+            return data
 
 
 
