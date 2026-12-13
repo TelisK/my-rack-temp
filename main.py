@@ -177,42 +177,39 @@ async def measurement(device_id: int, db: db_dependency):
         if error:
             measurement_time = MeasurementTime(
                 device_id = device.id,
-                measurement_at = datetime.now()
+                measurement_at = datetime.now(),
+                measurement_error = f'Measurement Error {error}'
             )
             db.add(measurement_time)
             db.commit()
-            db.refresh(measurement_time)
-
-            measurement = MeasurementValues(
-                                measurement_time_id = measurement_time.id,
-                                measurement_error = 'Measurement Error'
-            )
 
             raise HTTPException(status_code=502, detail='Measurement Error')
 
         else:
 
-            # measurement_time = MeasurementTime(
-            #     device_id = device.id,
-            #     measurement_at = datetime.now()
-            # )
-            # db.add(measurement_time)
-            # db.commit()
-            # db.refresh(measurement_time) # gain access to measurement_time.id
+            measurement_time = MeasurementTime(
+                device_id = device.id,
+                measurement_at = datetime.now()
+            )
+            db.add(measurement_time)
+            db.commit()
+            db.refresh(measurement_time) # gain access to measurement_time.id
 
-            # for label, info in data.items():
-            #     measurement = MeasurementValues(
-            #         measurement_time_id = measurement_time.id,
-            #         label = label,
-            #         value = info['value'],
-            #         unit = info['unit']
-            #     )
-            #     db.add(measurement)
+            data = str_to_dict(data) # convert the result
 
-            # db.commit()
+            for label, info in data.items():
+                measurement = MeasurementValues(
+                    measurement_time_id = measurement_time.id,
+                    label = label,
+                    value = float(info[:-1]),
+                    unit = info[-1]
+                )
+                db.add(measurement)
+                
+            db.commit()
 
             print(data)
-            print(type(data))   # <class 'str'>  ??? + καταχώρηση error στη βάση
+            print(type(data)) 
             return data
 
 

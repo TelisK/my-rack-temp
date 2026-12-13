@@ -1,6 +1,6 @@
 from database import Base
 from sqlalchemy import (
-    Column, Integer, String, Boolean, ForeignKey, DateTime, Float, UniqueConstraint)
+    Column, Integer, String, Boolean, ForeignKey, DateTime, Float, UniqueConstraint, Text)
 from sqlalchemy.sql import func
 
 
@@ -62,6 +62,7 @@ class MeasurementTime(Base):
     device_id = Column(Integer, ForeignKey('devices.id', ondelete='CASCADE'), nullable=False)
     measurement_at = Column(DateTime(timezone=True), nullable=False)
     connection_error = Column(String, nullable=True)
+    measurement_error = Column(Text, nullable=True)
 
 class MeasurementValues(Base):
     __tablename__ = 'measure_values'
@@ -71,5 +72,5 @@ class MeasurementValues(Base):
     label = Column(String, nullable=False)
     value = Column(Float, nullable=False)
     unit = Column(String, nullable=False)
-    measurement_error = Column(String, nullable=True)
+    
 
