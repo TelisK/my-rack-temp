@@ -78,7 +78,7 @@ async def add_device(device_create: DeviceCreate, db: db_dependency):
     db.add(new_device)
     db.commit()
 
-@app.put('/device/{device_id}',response_model=DeviceResponse)
+@app.put('/devices/{device_id}',response_model=DeviceResponse)
 async def update_device(device_id: int, device_update: DeviceUpdate, db: db_dependency):
     device = db.query(Devices).filter(Devices.id == device_id).first()
     if not device:
@@ -93,7 +93,7 @@ async def update_device(device_id: int, device_update: DeviceUpdate, db: db_depe
 
     return device
 
-@app.delete('/delete_device/{device_id}')
+@app.delete('/devices/{device_id}')
 async def delete_device(device_id: int, db: db_dependency):
     device_model = db.query(Devices).filter(Devices.id == device_id)
     if not device_model:
@@ -102,7 +102,7 @@ async def delete_device(device_id: int, db: db_dependency):
     device_model.delete()
     db.commit()
 
-@app.post('/measurement/{device_id}')
+@app.post('/devices/{device_id}/measurement')
 async def measurement(device_id: int, db: db_dependency):
     device = db.query(Devices).filter(Devices.id == device_id).first()
     if not device:
@@ -128,6 +128,7 @@ async def measurement(device_id: int, db: db_dependency):
 
         mikrotik_data, mikrotik_error = fetch_data(ssh, device.command, python_command=is_python)
 
+        # On mikrotik, errors shows on mikrotik_data as string and not on mikrotik error
         if mikrotik_error or not mikrotik_data.lstrip().startswith('voltage'):
 
             error_detail = mikrotik_error if mikrotik_error else (mikrotik_data if mikrotik_data else 'no data')
@@ -227,22 +228,45 @@ async def measurement(device_id: int, db: db_dependency):
             return data
 
 
+@app.get('/devices/{device_id}/measurements')
+def get_measurements_by_id(device_id: int, db: db_dependency):
+    # device_data = db.query(MeasurementValues).join(MeasurementTime).filter(MeasurementTime.device_id==device_id).all()
+    device_data = db.query(MeasurementTime).filter(
+        MeasurementTime.device_id==device_id
+    ).order_by(MeasurementTime.measurement_at.desc()).all()
 
-    # πρ΄΄επει να δώ πώς θα περνάω το command. στην database στο Devices.
+    if not device_data:
+        raise HTTPException(status_code=402, detail='Device not found')
+
+    result = []
+    
+    for measurement in device_data:
+        device_measurement = db.query(MeasurementValues).filter(MeasurementValues.measurement_time_id == measurement.id).all()
+
+        result.append({
+            'measurement_at': measurement.measurement_at,
+            'connection_error': measurement.connection_error,
+            'measurement_error': measurement.measurement_error,
+            'measurements': [
+                {
+                    'label': value.label,
+                    'value': value.value,
+                    'unit': value.unit
+                }
+                for value in device_measurement
+            ]
+        })
+    return result
 
 
 
 
-# @app.post('/ssh_connection/')
-# async def ssh_connection():
-#     pass
+
+@app.get('/devices/latest_measurements')
+def latest_measurements(db: db_dependency,):
+    #devices_data = db.query(Devices).filter_by(device_id)
+    pass
 
 
-# @app.post('/ssh_disconnect/')
-# async def ssh_disconnect():
-#     pass
 
-
-# @app.get('/fetch_data/')
-# async def fetch_data():
-#     pass
+# Δημιουργία αυτοματης μέτρησης
