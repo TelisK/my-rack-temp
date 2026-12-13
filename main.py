@@ -263,10 +263,37 @@ def get_measurements_by_id(device_id: int, db: db_dependency):
 
 
 @app.get('/devices/latest_measurements')
-def latest_measurements(db: db_dependency,):
-    #devices_data = db.query(Devices).filter_by(device_id)
-    pass
+def latest_measurements(db: db_dependency):
 
+    devices = db.query(Devices).all()
+
+    result = []
+    for device in devices:
+        measure_time = db.query(MeasurementTime).filter(
+            MeasurementTime.device_id == device.id
+        ).order_by(MeasurementTime.measurement_at.desc()).limit(50).all()
+
+        for measure_t in measure_time:
+            measure_value = db.query(MeasurementValues).filter(MeasurementValues.measurement_time_id == measure_t.id).all()
+        
+            for measure in measure_value:
+
+                result.append({
+                    'device_name':device.name,
+                    'device_type':device.type,
+                    'measurements': [{
+                        'measurement_at': measure_t.measurement_at,
+                        'connection_error': measure_t.connection_error,
+                        'measurement_error': measure_t.measurement_error,
+                        'values':[{
+                            'label': measure.label,
+                            'value': measure.value,
+                            'unit': measure.unit
+                        }]
+                    }]
+                })
+
+    return result
 
 
 # Δημιουργία αυτοματης μέτρησης
