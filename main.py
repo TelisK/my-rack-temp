@@ -125,12 +125,27 @@ async def measurement(device_id: int, db: db_dependency):
     is_python = True
     if 'mikrotik' in device.name or 'router' in device.type:
         is_python = False
+
         mikrotik_data, mikrotik_error = fetch_data(ssh, device.command, python_command=is_python)
 
-        mikrotik_dict = {}
-        if mikrotik_error:
-            mikrotik_dict['error'] = mikrotik_error
+        if mikrotik_error or not mikrotik_data.lstrip().startswith('voltage'):
+
+            error_detail = mikrotik_error if mikrotik_error else (mikrotik_data if mikrotik_data else 'no data')
+
+            measurement_time = MeasurementTime(
+                            device_id = device.id,
+                            measurement_at = datetime.now(),
+                            measurement_error = f'Measurement Error: {error_detail}'
+                        )
+            
+            db.add(measurement_time)
+            db.commit()
+
+            raise HTTPException(status_code=502, detail=f'Measurement Error: {error_detail}')
         else:
+
+            mikrotik_dict = {}
+
             mikrotik_data_split = mikrotik_data.split()
             for i, data in enumerate(mikrotik_data_split):
                 if data == 'voltage:':
@@ -148,27 +163,27 @@ async def measurement(device_id: int, db: db_dependency):
                         'value': mikrotik_data_split[i+1][:-1],
                         'unit': mikrotik_data_split[i+1][-1]
                     }
-
-        measurement_time = MeasurementTime(
-            device_id = device.id,
-            measurement_at = datetime.now()
-        )
-        db.add(measurement_time)
-        db.commit()
-        db.refresh(measurement_time) # gain access to measurement_time.id
-
-        for label, info in mikrotik_dict.items():
-            measurement = MeasurementValues(
-                measurement_time_id = measurement_time.id,
-                label = label,
-                value = info['value'],
-                unit = info['unit']
+    
+            measurement_time = MeasurementTime(
+                device_id = device.id,
+                measurement_at = datetime.now()
             )
-            db.add(measurement)
+            db.add(measurement_time)
+            db.commit()
+            db.refresh(measurement_time) # gain access to measurement_time.id
 
-        db.commit()
+            for label, info in mikrotik_dict.items():
+                measurement = MeasurementValues(
+                    measurement_time_id = measurement_time.id,
+                    label = label,
+                    value = info['value'],
+                    unit = info['unit']
+                )
+                db.add(measurement)
 
-        return mikrotik_dict
+            db.commit()
+
+            return mikrotik_dict
 
     else:
 
@@ -178,12 +193,12 @@ async def measurement(device_id: int, db: db_dependency):
             measurement_time = MeasurementTime(
                 device_id = device.id,
                 measurement_at = datetime.now(),
-                measurement_error = f'Measurement Error {error}'
+                measurement_error = f'Measurement Error : {error or 'no data'}'
             )
             db.add(measurement_time)
             db.commit()
 
-            raise HTTPException(status_code=502, detail='Measurement Error')
+            raise HTTPException(status_code=502, detail=f'Measurement Error : {error or 'no data'}')
 
         else:
 
@@ -208,8 +223,7 @@ async def measurement(device_id: int, db: db_dependency):
                 
             db.commit()
 
-            print(data)
-            print(type(data)) 
+
             return data
 
 
