@@ -65,6 +65,8 @@ class DeviceResponse(BaseModel):
 
 @app.get('/')
 async def home(db: db_dependency):
+    '''Returns all the devices.'''
+
     device_data = db.query(Devices).all()
     if not device_data:
         raise HTTPException(status_code=404, detail='No Devices')
@@ -73,6 +75,8 @@ async def home(db: db_dependency):
 
 @app.post('/add_device/')
 async def add_device(device_create: DeviceCreate, db: db_dependency):
+    '''Adds new device to the database.'''
+
     new_device = Devices(**device_create.model_dump())
 
     db.add(new_device)
@@ -80,6 +84,8 @@ async def add_device(device_create: DeviceCreate, db: db_dependency):
 
 @app.put('/devices/{device_id}',response_model=DeviceResponse)
 async def update_device(device_id: int, device_update: DeviceUpdate, db: db_dependency):
+    '''Deletes a device from the database.'''
+
     device = db.query(Devices).filter(Devices.id == device_id).first()
     if not device:
         raise HTTPException(status_code=404, detail='Device not found')
@@ -104,6 +110,8 @@ async def delete_device(device_id: int, db: db_dependency):
 
 @app.post('/devices/{device_id}/measurement')
 async def measurement(device_id: int, db: db_dependency):
+    '''Returns the measurement of a device.'''
+
     device = db.query(Devices).filter(Devices.id == device_id).first()
     if not device:
         raise HTTPException(status_code=404, detail='Device not found')
@@ -230,6 +238,8 @@ async def measurement(device_id: int, db: db_dependency):
 
 @app.get('/devices/{device_id}/measurements')
 def get_measurements_by_id(device_id: int, db: db_dependency):
+    '''Returns all the measurements by device, filtered by device id.'''
+
     # device_data = db.query(MeasurementValues).join(MeasurementTime).filter(MeasurementTime.device_id==device_id).all()
     device_data = db.query(MeasurementTime).filter(
         MeasurementTime.device_id==device_id
@@ -264,6 +274,7 @@ def get_measurements_by_id(device_id: int, db: db_dependency):
 
 @app.get('/devices/latest_measurements')
 def latest_measurements(db: db_dependency):
+    '''Returns the latest 50 measurements for all devices.'''
 
     devices = db.query(Devices).all()
 
@@ -297,3 +308,12 @@ def latest_measurements(db: db_dependency):
 
 
 # Δημιουργία αυτοματης μέτρησης
+@app.post('/devices/{device_id}/monitoring/change')
+async def change_schedule():
+    # αλλαγή refresh_time
+    pass
+
+@app.post('/devices/{device_id}/monitoring/stop')
+async def stop_schedule():
+    # αλλαγή σε inactive
+    pass
