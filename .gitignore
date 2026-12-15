@@ -3,3 +3,4 @@ venv
 notes.txt
 rack-temp.db
 __pycache__
+schedule_example.py

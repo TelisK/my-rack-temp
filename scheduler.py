@@ -1,6 +1,9 @@
 from apscheduler.schedulers.background import BackgroundScheduler
-from models import Devices
+from models import Devices, MeasurementTime, MeasurementValues
 from database import SessionLocal
+from fetch_data import ssh_connection, fetch_data
+from decrypt import decrypt_host, decrypt_pass, decrypt_user
+from datetime import datetime
 
 scheduler = BackgroundScheduler()
 
@@ -9,27 +12,162 @@ def collect_devices():
 
     db = SessionLocal()
     try:
-        devices = db.query(Devices).all()
+        devices = db.query(Devices).filter(Devices.active == True).all()
     finally:
         db.close()
 
     devices_schedule={}
 
     for device in devices:
-        if device.active:
-            devices_schedule[device.id] = device.refresh_time
+        devices_schedule[device.id] = device.refresh_time
 
     
     return devices_schedule
 
 
-def collect_measurements():
+def collect_measurements(device_id: int):
+
+    db = SessionLocal()
+    try:
+        device = db.query(Devices).filter(Devices.id == device_id).first()
+    finally:
+        db.close()
+
+    ssh = ssh_connection(decrypt_host(device), decrypt_user(device), decrypt_pass(device), device.port)
+
+
+###########################
+# ----------- NEED TO CHANGE - THIS IS A COPY FROM THE ENDPOINT ---------------
+
+    if ssh is None:
+        measurement_time = MeasurementTime(
+            device_id = device.id,
+            measurement_at = datetime.now(),
+            connection_error = 'SSH connection failed'
+        )
+        db.add(measurement_time)
+        db.commit()
+
+
+    is_python = True
+    if 'mikrotik' in device.name.lower() or 'mikrotik' in device.type.lower():
+        is_python = False
+
+        mikrotik_data, mikrotik_error = fetch_data(ssh, device.command, python_command=is_python)
+
+        # On mikrotik, errors shows on mikrotik_data as string and not on mikrotik error
+        if mikrotik_error or not mikrotik_data.lstrip().startswith('voltage'):
+
+            error_detail = mikrotik_error if mikrotik_error else (mikrotik_data if mikrotik_data else 'no data')
+
+            measurement_time = MeasurementTime(
+                            device_id = device.id,
+                            measurement_at = datetime.now(),
+                            measurement_error = f'Measurement Error: {error_detail}'
+                        )
+            
+            db.add(measurement_time)
+            db.commit()
+
+        else:
+
+            mikrotik_dict = {}
+
+            mikrotik_data_split = mikrotik_data.split()
+            for i, data in enumerate(mikrotik_data_split):
+                if data == 'voltage:':
+                    mikrotik_dict[data] = {
+                        'value': mikrotik_data_split[i+1][:-1],
+                        'unit': mikrotik_data_split[i+1][-1]
+                    }
+                elif data == 'temperature:':
+                    mikrotik_dict[data] = {
+                        'value': mikrotik_data_split[i+1][:-1],
+                        'unit': mikrotik_data_split[i+1][-1]
+                    }
+                elif data == 'cpu-load:':
+                    mikrotik_dict[data] = {
+                        'value': mikrotik_data_split[i+1][:-1],
+                        'unit': mikrotik_data_split[i+1][-1]
+                    }
     
-    # Διαβάζεις τις συσκευές από τη βάση
-    # Ελέγχεις ποιες είναι ενεργές
-    # Εκτελείς SSH measurement
-    # Αποθηκεύεις τα αποτελέσματα
+            measurement_time = MeasurementTime(
+                device_id = device.id,
+                measurement_at = datetime.now()
+            )
+            db.add(measurement_time)
+            db.commit()
+            db.refresh(measurement_time) # gain access to measurement_time.id
+
+            for label, info in mikrotik_dict.items():
+                measurement = MeasurementValues(
+                    measurement_time_id = measurement_time.id,
+                    label = label,
+                    value = info['value'],
+                    unit = info['unit']
+                )
+                db.add(measurement)
+
+            db.commit()
+
+            return mikrotik_dict
+
+    else:
+
+        data, error = fetch_data(ssh, device.command, python_command=is_python)
+
+        if error:
+            measurement_time = MeasurementTime(
+                device_id = device.id,
+                measurement_at = datetime.now(),
+                measurement_error = f'Measurement Error : {error or 'no data'}'
+            )
+            db.add(measurement_time)
+            db.commit()
+
+            raise HTTPException(status_code=502, detail=f'Measurement Error : {error or 'no data'}')
+
+        else:
+
+            measurement_time = MeasurementTime(
+                device_id = device.id,
+                measurement_at = datetime.now()
+            )
+            db.add(measurement_time)
+            db.commit()
+            db.refresh(measurement_time) # gain access to measurement_time.id
+
+            data = str_to_dict(data) # convert the result
+
+            for label, info in data.items():
+                measurement = MeasurementValues(
+                    measurement_time_id = measurement_time.id,
+                    label = label,
+                    value = float(info[:-1]),
+                    unit = info[-1]
+                )
+                db.add(measurement)
+                
+            db.commit()
+
+
     pass
+
+
+def schedule_measurements():
+
+    # devices_schedule = collect_devices()
+    # for key, value in devices_schedule.items():
+
+    # need to check if there are changes. Compare with jobs.
+
+    # jobs = scheduler.get_jobs() and for, prints this
+    # my_task (trigger: interval[0:00:05], pending)
+    pass
+
+
+
+
 
 scheduler.add_job(
     collect_devices,
@@ -37,4 +175,13 @@ scheduler.add_job(
     seconds=60
 )
 
+
 scheduler.start()
+
+
+
+
+# Check function result
+if __name__ == "__main__":
+    result = collect_devices()
+    print('Αποτέλεσμα:', result)

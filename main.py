@@ -131,7 +131,7 @@ async def measurement(device_id: int, db: db_dependency):
         raise HTTPException(status_code=502, detail='SSH connection failed')
     
     is_python = True
-    if 'mikrotik' in device.name or 'router' in device.type:
+    if 'mikrotik' in device.name.lower() or 'mikrotik' in device.type.lower():
         is_python = False
 
         mikrotik_data, mikrotik_error = fetch_data(ssh, device.command, python_command=is_python)
