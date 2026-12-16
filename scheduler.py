@@ -5,6 +5,10 @@ from fetch_data import ssh_connection, fetch_data
 from decrypt import decrypt_host, decrypt_pass, decrypt_user
 from datetime import datetime
 
+def str_to_dict(string: str) -> dict:
+    import ast
+    return ast.literal_eval(string)
+
 scheduler = BackgroundScheduler()
 
 
@@ -35,9 +39,6 @@ def collect_measurements(device_id: int):
 
     ssh = ssh_connection(decrypt_host(device), decrypt_user(device), decrypt_pass(device), device.port)
 
-
-###########################
-# ----------- NEED TO CHANGE - THIS IS A COPY FROM THE ENDPOINT ---------------
 
     if ssh is None:
         measurement_time = MeasurementTime(
@@ -125,8 +126,6 @@ def collect_measurements(device_id: int):
             db.add(measurement_time)
             db.commit()
 
-            raise HTTPException(status_code=502, detail=f'Measurement Error : {error or 'no data'}')
-
         else:
 
             measurement_time = MeasurementTime(
@@ -151,9 +150,6 @@ def collect_measurements(device_id: int):
             db.commit()
 
 
-    pass
-
-
 def schedule_measurements():
 
     devices_schedule = collect_devices()
@@ -167,7 +163,9 @@ def schedule_measurements():
                             id=str(key),
                             func=collect_measurements,
                             trigger='interval',
-                            seconds=value
+                            seconds=value,
+                            args=[key], # sends the key to collect_measurements
+                            max_instances=1,
                         )
 
 
@@ -178,19 +176,22 @@ def schedule_measurements():
     elif not devices_schedule == {} and not jobs == []:
         # remove one or more jobs
         for job in jobs:
-            if job not in devices_schedule:
-                scheduler.remove_job(
-                    id=job.id
-                )
+            if job.id.isnumeric():
+                if int(job.id) not in devices_schedule:
+                    scheduler.remove_job(
+                        id=job.id
+                    )
 
         for key, value in devices_schedule.items():
             # add new job that's not exists
-            if scheduler.get_jobs(str(key)) is None:
+            if scheduler.get_job(str(key)) is None:
                 scheduler.add_job(
                     id=str(key),
                     func=collect_measurements,
                     trigger='interval',
-                    seconds=value
+                    seconds=value,
+                    args=[key], # sends the key to collect_measurements
+                    max_instances=1
                 )
             else:
                 # update job's seconds
@@ -200,6 +201,7 @@ def schedule_measurements():
                 if job_seconds != float(value):
                     scheduler.reschedule_job(
                         id=str(key),
+                        trigger='interval',
                         seconds=value
                     )
 
@@ -213,13 +215,3 @@ scheduler.add_job(
     seconds=60
 )
 
-
-scheduler.start()
-
-
-
-
-# Check function result
-if __name__ == "__main__":
-    result = collect_devices()
-    print('Αποτέλεσμα:', result)

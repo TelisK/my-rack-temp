@@ -8,8 +8,33 @@ from database import engine, SessionLocal
 from pydantic import BaseModel
 from models import Devices, MeasurementTime, MeasurementValues
 from datetime import datetime
+# Scheduler
+from apscheduler.schedulers.background import BackgroundScheduler
+from contextlib import asynccontextmanager
+from scheduler import scheduler, schedule_measurements
 
-app = FastAPI()
+
+@asynccontextmanager
+async def background_schedule(app: FastAPI):
+    scheduler.add_job(
+        id='schedule_measurements',
+        func=schedule_measurements,
+        trigger='interval',
+        seconds=60,
+    )
+
+    scheduler.start()
+
+    schedule_measurements()  # first check
+
+    yield
+
+    scheduler.shutdown()
+
+
+
+app = FastAPI(lifespan=background_schedule)
+
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -309,13 +334,16 @@ def latest_measurements(db: db_dependency):
     return result
 
 
-# Δημιουργία αυτοματης μέτρησης
-@app.post('/devices/{device_id}/monitoring/change')
-async def change_schedule():
-    # αλλαγή refresh_time
-    pass
 
-@app.post('/devices/{device_id}/monitoring/stop')
-async def stop_schedule():
-    # αλλαγή σε inactive
-    pass
+@app.get('/devices/monitoring')
+async def monitoring():
+    jobs = scheduler.get_jobs()
+
+    result = {}
+    for job in jobs:
+        result[job.id] = {
+            'job_next_run': job.next_run_time,
+               'job_seconds': job.trigger.interval.total_seconds()
+        }
+               
+    return result
