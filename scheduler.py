@@ -160,40 +160,56 @@ def schedule_measurements():
 
     jobs = scheduler.get_jobs()
 
-    # need to test if the row is correct
 
     if not devices_schedule == {} and jobs == []:
         for key, value in devices_schedule.items():
             scheduler.add_job(
-                            id=f'device{key}',
+                            id=str(key),
                             func=collect_measurements,
                             trigger='interval',
                             seconds=value
                         )
 
-    elif not devices_schedule == {} and not jobs == []:
-        
-
-    elif devices_schedule == {} and jobs == []:
-        break
 
     elif devices_schedule == {} and not jobs == []:
         scheduler.remove_all_jobs()
 
 
-    # need to check if there are changes. Compare with jobs.
+    elif not devices_schedule == {} and not jobs == []:
+        # remove one or more jobs
+        for job in jobs:
+            if job not in devices_schedule:
+                scheduler.remove_job(
+                    id=job.id
+                )
 
-    # jobs = scheduler.get_jobs() and for, prints this
-    # my_task (trigger: interval[0:00:05], pending)
-    pass
+        for key, value in devices_schedule.items():
+            # add new job that's not exists
+            if scheduler.get_jobs(str(key)) is None:
+                scheduler.add_job(
+                    id=str(key),
+                    func=collect_measurements,
+                    trigger='interval',
+                    seconds=value
+                )
+            else:
+                # update job's seconds
+                job = scheduler.get_job(str(key))  # my_task (trigger: interval[0:00:05], pending)
+                job_seconds = job.trigger.interval.total_seconds()
 
+                if job_seconds != float(value):
+                    scheduler.reschedule_job(
+                        id=str(key),
+                        seconds=value
+                    )
 
-
+    # elif devices_schedule == {} and jobs == []:
 
 
 scheduler.add_job(
-    collect_devices,
-    'interval',
+    id='collect',
+    func=collect_devices,
+    trigger='interval',
     seconds=60
 )
 
