@@ -156,8 +156,30 @@ def collect_measurements(device_id: int):
 
 def schedule_measurements():
 
-    # devices_schedule = collect_devices()
-    # for key, value in devices_schedule.items():
+    devices_schedule = collect_devices()
+
+    jobs = scheduler.get_jobs()
+
+    # need to test if the row is correct
+
+    if not devices_schedule == {} and jobs == []:
+        for key, value in devices_schedule.items():
+            scheduler.add_job(
+                            id=f'device{key}',
+                            func=collect_measurements,
+                            trigger='interval',
+                            seconds=value
+                        )
+
+    elif not devices_schedule == {} and not jobs == []:
+        
+
+    elif devices_schedule == {} and jobs == []:
+        break
+
+    elif devices_schedule == {} and not jobs == []:
+        scheduler.remove_all_jobs()
+
 
     # need to check if there are changes. Compare with jobs.
 

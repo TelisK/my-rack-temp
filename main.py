@@ -38,6 +38,7 @@ class DeviceCreate(BaseModel):
     port : int = 22
     refresh_time : int
     command : str
+    active : bool
 
 class DeviceUpdate(BaseModel):
     name : Optional[str] = None
@@ -48,6 +49,7 @@ class DeviceUpdate(BaseModel):
     port : Optional[int] = None
     refresh_time : Optional[int] = None
     command : Optional[str] = None
+    active: Optional[bool] = None
 
 # create of DeviceResponse to hide the password from the response.
 class DeviceResponse(BaseModel):
