@@ -12,6 +12,9 @@ from datetime import datetime
 from apscheduler.schedulers.background import BackgroundScheduler
 from contextlib import asynccontextmanager
 from scheduler import scheduler, schedule_measurements
+# Known hosts
+import paramiko
+import os
 
 
 @asynccontextmanager
@@ -114,6 +117,19 @@ async def add_device(device_create: DeviceCreate, db: db_dependency):
     db.add(new_device)
     db.commit()
 
+@app.post('/initialize_device/ssh_known_devices/{device_id}')
+async def ssh_known_hosts(device_id:int, db: db_dependency):
+    device = db.query(Devices).filter(Devices.id == device_id).first()
+
+    client = paramiko.SSHClient()
+    client.load_host_keys(os.path.expanduser('~/.ssh/known_hosts'))
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    client.connect(hostname=decrypt_host(device),username =decrypt_user(device),password=decrypt_pass(device))
+
+    return {'result':'success'}
+
+
+
 @app.put('/devices/{device_id}',response_model=DeviceResponse)
 async def update_device(device_id: int, device_update: DeviceUpdate, db: db_dependency):
     '''Updates a device located on the database.'''
@@ -149,19 +165,20 @@ async def measurement(device_id: int, db: db_dependency):
     if not device:
         raise HTTPException(status_code=404, detail='Device not found')
     
+    try:
+        ssh = ssh_connection(decrypt_host(device), decrypt_user(device), decrypt_pass(device), device.port)
 
-    ssh = ssh_connection(decrypt_host(device), decrypt_user(device), decrypt_pass(device), device.port)
+    except Exception as e:
 
-    if ssh['error']:
         measurement_time = MeasurementTime(
             device_id = device.id,
             measurement_at = datetime.now(),
-            connection_error = ssh['error']
+            connection_error = {'error':f'SSH connection error. {e}'}
         )
         db.add(measurement_time)
         db.commit()
 
-        raise HTTPException(status_code=502, detail=ssh['error'])
+        raise HTTPException(status_code=502, detail={'error':f'SSH connection error. {e}'})
     
     is_python = True
     if 'mikrotik' in device.name.lower() or 'mikrotik' in device.type.lower():
