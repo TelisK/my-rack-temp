@@ -200,7 +200,7 @@ def schedule_measurements():
 
                 if job_seconds != float(value):
                     scheduler.reschedule_job(
-                        id=str(key),
+                        job_id=str(key),
                         trigger='interval',
                         seconds=value
                     )

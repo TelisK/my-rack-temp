@@ -18,20 +18,21 @@ secret_key = os.environ['encrypt_decrypt_fields_KEY']
 
 
 # Default command for temperature measurement
-default_command = '''
-import psutil
+# SOS - CHECK 
+# default_command = '''
+# import psutil
 
-temps = psutil.sensors_temperatures()
-cpu_usage = psutil.cpu_percent(interval=1)
-disk1 = psutil.disk_usage(path='/volume1/')
-disk2 = psutil.disk_usage(path='/volumeUSB1/usbshare/')
-fans = psutil.sensors_fans()
+# temps = psutil.sensors_temperatures()
+# cpu_usage = psutil.cpu_percent(interval=1)
+# disk1 = psutil.disk_usage(path='/volume1/')
+# disk2 = psutil.disk_usage(path='/volumeUSB1/usbshare/')
+# fans = psutil.sensors_fans()
 
-print('cpu :', cpu_usage, '%')
-print('disk1 :', disk1.percent, '%')
-print('disk2 :', disk2.percent, '%')
-print('fans :', fans, 'rpm')
-'''
+# print('cpu :', cpu_usage, '%')
+# print('disk1 :', disk1.percent, '%')
+# print('disk2 :', disk2.percent, '%')
+# print('fans :', fans, 'rpm')
+# '''
 
 # Databases
 
@@ -41,19 +42,23 @@ class Devices(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     name = Column(String, unique=True, nullable=False)
     type = Column(String)
-    host = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=False)
-    username = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=False)
-    password = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=False)
-    port = Column(Integer, default=22, nullable=False)
+    connection_type = Column(String, nullable=False)
+    #ssh
+    host = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=True)
+    username = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=True)
+    password = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=True)
+    port = Column(Integer, default=22, nullable=True)
+    command = Column(String, nullable=False)
+    #ble
+    mac_address = Column(EncryptedAlchemyBinaryField(key=secret_key), nullable=True)
+    #common
     refresh_time = Column(Integer, nullable=False)
-    command = Column(String, default=default_command, nullable=False)
-    next_measurement = Column(DateTime(timezone=True), nullable=True)
     active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     UniqueConstraint('host', 'port')
 
-# Συνάρτηση που να δημιουργεί αυτόματα το next measurement, και να γυρίσει σε nullable=False.
-# UPDATE: ΙΣΩΣ ΝΑ ΜΗΝ ΧΡΕΙΑΣΤΕΙ ΤΟ next measurement. ΕΑΝ ΧΡΕΙΑΖΕΤΑΙ ΙΣΩΣ ΠΡΕΠΕΙ ΝΑ ΠΑΕΙ ΣΤΟ MODEL MeasurementTime.
+# filter somehow ssh commands to be required, when connection_type is ssh
+# and mac_address to be required when connection_type is ble
 
 class MeasurementTime(Base):
     __tablename__ = 'measure_time'

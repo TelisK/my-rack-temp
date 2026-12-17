@@ -24,9 +24,10 @@ async def background_schedule(app: FastAPI):
     )
 
     scheduler.start()
-
+    print("Scheduler started")
     schedule_measurements()  # first check
-
+    print("First schedule check completed")
+    print(scheduler.get_jobs())
     yield
 
     scheduler.shutdown()
@@ -57,23 +58,27 @@ def str_to_dict(string: str) -> dict:
 class DeviceCreate(BaseModel):
     name : str
     type : str
+    connection_type : str
     host : str
     username : str
     password : str
     port : int = 22
-    refresh_time : int
     command : str
+    mac_address : str
+    refresh_time : int
     active : bool
 
 class DeviceUpdate(BaseModel):
     name : Optional[str] = None
     type : Optional[str] = None
+    connection_type : Optional[str] = None
     host : Optional[str] = None
     username : Optional[str] = None
     password : Optional[str] = None
     port : Optional[int] = None
-    refresh_time : Optional[int] = None
     command : Optional[str] = None
+    mac_address : Optional[str] = None
+    refresh_time : Optional[int] = None
     active: Optional[bool] = None
 
 # create of DeviceResponse to hide the password from the response.
@@ -81,12 +86,13 @@ class DeviceResponse(BaseModel):
     id : int
     name : str
     type : str
+    connection_type : str
     host : str
     username : str
     port : int = 22
-    refresh_time : int
     command : str
-    # next_measurement : datetime
+    mac_address : str
+    refresh_time : int
     active : bool
     created_at : datetime
 
