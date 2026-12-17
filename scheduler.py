@@ -170,7 +170,11 @@ def schedule_measurements():
 
 
     elif devices_schedule == {} and not jobs == []:
-        scheduler.remove_all_jobs()
+        for job in jobs:
+            if job.id.isnumeric():
+                scheduler.remove_job(
+                    job_id=job.id
+                )
 
 
     elif not devices_schedule == {} and not jobs == []:
