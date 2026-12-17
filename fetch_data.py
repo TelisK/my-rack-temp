@@ -24,7 +24,8 @@ def ssh_connection(host, usern, passw, port=22):
         return ssh
         
     except Exception as e:
-        return None
+        print(f'SSH connection error. {e}')
+        return {'error':f'SSH connection error. {e}'}
 
     
 def fetch_data(connection, command, python_command=True):

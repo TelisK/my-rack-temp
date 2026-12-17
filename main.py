@@ -24,10 +24,9 @@ async def background_schedule(app: FastAPI):
     )
 
     scheduler.start()
-    print("Scheduler started")
+
     schedule_measurements()  # first check
-    print("First schedule check completed")
-    print(scheduler.get_jobs())
+
     yield
 
     scheduler.shutdown()
@@ -153,16 +152,16 @@ async def measurement(device_id: int, db: db_dependency):
 
     ssh = ssh_connection(decrypt_host(device), decrypt_user(device), decrypt_pass(device), device.port)
 
-    if ssh is None:
+    if ssh['error']:
         measurement_time = MeasurementTime(
             device_id = device.id,
             measurement_at = datetime.now(),
-            connection_error = 'SSH connection failed'
+            connection_error = ssh['error']
         )
         db.add(measurement_time)
         db.commit()
 
-        raise HTTPException(status_code=502, detail='SSH connection failed')
+        raise HTTPException(status_code=502, detail=ssh['error'])
     
     is_python = True
     if 'mikrotik' in device.name.lower() or 'mikrotik' in device.type.lower():
