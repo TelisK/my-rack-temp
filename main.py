@@ -111,7 +111,7 @@ async def add_device(device_create: DeviceCreate, db: db_dependency):
 
 @app.put('/devices/{device_id}',response_model=DeviceResponse)
 async def update_device(device_id: int, device_update: DeviceUpdate, db: db_dependency):
-    '''Deletes a device from the database.'''
+    '''Updates a device located on the database.'''
 
     device = db.query(Devices).filter(Devices.id == device_id).first()
     if not device:
@@ -128,6 +128,7 @@ async def update_device(device_id: int, device_update: DeviceUpdate, db: db_depe
 
 @app.delete('/devices/{device_id}')
 async def delete_device(device_id: int, db: db_dependency):
+    '''Deletes a device from the database.'''
     device_model = db.query(Devices).filter(Devices.id == device_id)
     if not device_model:
         raise HTTPException(status_code=404, detail='Device not found')
@@ -220,6 +221,12 @@ async def measurement(device_id: int, db: db_dependency):
             db.commit()
 
             return mikrotik_dict
+
+        
+    elif ('xiaomi' in device.name.lower() and 'monitor' in device.name.lower() or
+        'xiaomi' in device.type.lower() and 'monitor' in device.type.lower()):
+        pass
+
 
     else:
 
