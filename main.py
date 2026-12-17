@@ -121,12 +121,16 @@ async def add_device(device_create: DeviceCreate, db: db_dependency):
 async def ssh_known_hosts(device_id:int, db: db_dependency):
     device = db.query(Devices).filter(Devices.id == device_id).first()
 
-    client = paramiko.SSHClient()
-    client.load_host_keys(os.path.expanduser('~/.ssh/known_hosts'))
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    client.connect(hostname=decrypt_host(device),username =decrypt_user(device),password=decrypt_pass(device))
+    try:
+        client = paramiko.SSHClient()
+        client.load_host_keys(os.path.expanduser('~/.ssh/known_hosts'))
+        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        client.connect(hostname=decrypt_host(device),username =decrypt_user(device),password=decrypt_pass(device))
 
-    return {'result':'success'}
+        return {'result':'success'}
+
+    except Exception as e:
+        return {'error':f'There was an error: {e}'}
 
 
 # Doesn't work properly in all cases.
@@ -140,8 +144,16 @@ async def install_psutil(device_id:int, db: db_dependency):
     stdin.write(decrypt_pass(device) + '\n')
     stdin.close()
 
-    return {'error':stderr.read().decode(),'result':stdout.channel.recv_exit_status()}
+    result = stdout.channel.recv_exit_status()
+    error = stderr.read().decode()
+    if result == 0:
+        result = 'success'
+        error = 'no errors'
+    return {'error':error,'result':result}
 
+
+# Make another endpoint for reading all sensors? give the user the command, 
+# or the names to help write the correct command.
 
 @app.put('/devices/{device_id}',response_model=DeviceResponse)
 async def update_device(device_id: int, device_update: DeviceUpdate, db: db_dependency):
