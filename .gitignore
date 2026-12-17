@@ -4,3 +4,4 @@ notes.txt
 rack-temp.db
 __pycache__
 schedule_example.py
+test_ssh_known_hosts.py

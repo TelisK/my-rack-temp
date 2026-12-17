@@ -129,6 +129,19 @@ async def ssh_known_hosts(device_id:int, db: db_dependency):
     return {'result':'success'}
 
 
+# Doesn't work properly in all cases.
+@app.post('/initialize_device/install_psutil/{device_id}')
+async def install_psutil(device_id:int, db: db_dependency):
+    device = db.query(Devices).filter(Devices.id == device_id).first()
+
+    ssh = ssh_connection(decrypt_host(device), decrypt_user(device), decrypt_pass(device), device.port)
+    
+    stdin, stdout, stderr = ssh.exec_command('sudo -S apt install -y python3-psutil')
+    stdin.write(decrypt_pass(device) + '\n')
+    stdin.close()
+
+    return {'error':stderr.read().decode(),'result':stdout.channel.recv_exit_status()}
+
 
 @app.put('/devices/{device_id}',response_model=DeviceResponse)
 async def update_device(device_id: int, device_update: DeviceUpdate, db: db_dependency):
