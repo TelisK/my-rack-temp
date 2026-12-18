@@ -10,7 +10,9 @@ There is also an extra feature that allows you to use a Bluetooth device to coll
 
 **Xiaomi Mi Temperature and Humidity Monitor 2 (LYWSD03MMC)** (work in progress).
 
-The device running the application can be a Raspberry Pi and should be located near the rack.
+Notes:
+- If your device doesn't support Bluetooth, remove lywsd03mmc from the requirements file.
+- The device running the application can be a Raspberry Pi and should be located **near** the rack.
 
 
 # Tech Stack
@@ -69,7 +71,7 @@ python3 -c 'python-code'
 
 You don't need to include 'python3 -c '  in your command, because is already added by the application.
 
-**There is a file, code_to_oneline.py which can generate the text in oneline for the command** 
+**There is also a helper script, code_to_oneline.py, which converts your Python code into a single line, ready to be used in the command.** 
 
 
 # Synology
